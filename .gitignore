@@ -1,0 +1,23 @@
+# Backend (PocketBase)
+backend/pb_data/
+backend/pocketbase.exe
+
+# Flutter (Mobile)
+mobile/.dart_tool/
+mobile/.flutter-plugins
+mobile/.flutter-plugins-dependencies
+mobile/build/
+mobile/android/.gradle/
+mobile/android/local.properties
+mobile/ios/Pods/
+mobile/ios/.symlinks/
+
+# React (Web)
+web/node_modules/
+web/dist/
+web/.vite/
+
+# Sistema Operativo
+.DS_Store
+Thumbs.db
+*.log

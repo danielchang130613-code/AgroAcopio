@@ -1,0 +1,51 @@
+# ============================================================================
+# COMPILACIÓN AUTOMÁTICA DEL APK RELEASE EN GITHUB (GitHub Actions)
+# Archivo: .github\workflows\build-apk.yml
+# ============================================================================
+# EXPLICACIÓN PARA PROGRAMADORES JAVA:
+# Es como un servidor de integración continua (Jenkins) que GitHub ofrece gratis.
+# Cada vez que subes cambios (git push), una máquina de GitHub instala Java 17
+# y Flutter, ejecuta "flutter build apk --release" dentro de mobile\ y guarda
+# el archivo app-release.apk para que lo descargues desde la pestaña "Actions".
+# También puedes lanzarlo a mano: Actions -> "Compilar APK" -> "Run workflow".
+
+name: Compilar APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - name: Descargar el código del repositorio
+        uses: actions/checkout@v4
+
+      - name: Instalar Java 17 (requerido por Gradle / Android)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Instalar Flutter (canal stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Descargar dependencias (flutter pub get)
+        run: flutter pub get
+
+      - name: Compilar APK release
+        run: flutter build apk --release
+
+      - name: Publicar el APK para descargarlo
+        uses: actions/upload-artifact@v4
+        with:
+          name: agroacopio-app-release
+          path: mobile/build/app/outputs/flutter-apk/app-release.apk

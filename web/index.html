@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="AgroAcopio — Panel de administración del centro de acopio" />
+    <meta name="theme-color" content="#EDF1F2" id="meta-theme-color" />
+
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <title>AgroAcopio — Panel del Centro</title>
+
+    <!--
+      Aplica el tema guardado ANTES de que React monte.
+      Evita el "flash" blanco al recargar en modo oscuro.
+    -->
+    <script>
+      (function () {
+        try {
+          var guardado = localStorage.getItem("agroacopio_theme");
+          var tema = guardado === "dark" ? "dark" : "light";
+          document.documentElement.setAttribute("data-theme", tema);
+          var meta = document.getElementById("meta-theme-color");
+          if (meta) {
+            meta.setAttribute(
+              "content",
+              tema === "dark" ? "#1B2225" : "#EDF1F2"
+            );
+          }
+        } catch (e) {
+          /* Si localStorage está bloqueado, ignoramos */
+        }
+      })();
+    </script>
+
+    <style>
+      /* Fondo neutro mientras React monta (evita flash blanco) */
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background-color: #edf1f2;
+      }
+      html[data-theme="dark"],
+      html[data-theme="dark"] body {
+        background-color: #1b2225;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>
+      <div style="padding: 24px; font-family: system-ui, sans-serif">
+        <h1 style="color: #d9a21b">AgroAcopio</h1>
+        <p>
+          Este panel requiere JavaScript habilitado para funcionar. Actívalo en
+          tu navegador y recarga la página.
+        </p>
+      </div>
+    </noscript>
+
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
