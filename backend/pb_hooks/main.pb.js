@@ -30,34 +30,68 @@ onBootstrap((e) => {
 onRecordCreateRequest((e) => {
   const reglas = require(`${__hooks}/reglas_centro.js`);
 
-  const nombre = e.record.getString("nombre").trim();
-  if (nombre.length < 2) {
-    throw new BadRequestError("El nombre del productor es obligatorio (mínimo 2 caracteres).");
-  }
-  e.record.set("nombre", nombre);
-
-  const telefono = e.record.getString("telefono").trim();
-  if (!/^\d{8}$/.test(telefono)) {
-    throw new BadRequestError("El teléfono del productor debe tener exactamente 8 dígitos numéricos.");
-  }
-  e.record.set("telefono", telefono);
-
-  const body = e.requestInfo().body || {};
-  if ((body.codigo !== undefined && String(body.codigo).trim() !== "") || e.record.getString("codigo").trim() !== "") {
-    throw new BadRequestError("El código del productor lo genera exclusivamente el servidor y no puede fijarse en la petición.");
-  }
-
   e.app.runInTransaction((txApp) => {
     e.app = txApp;
-    const nuevoCodigo = reglas.generarSiguienteCodigo(txApp, "productores", "PROD");
-    const existentes = txApp.findRecordsByFilter("productores", "telefono = {:tel}", "", 1, 0, { tel: telefono });
-    if (existentes.length > 0) {
-      throw new BadRequestError(`Ya existe un productor registrado con el teléfono ${telefono}.`);
+
+    const loteId = e.record.getString("lote");
+    const cantidad = e.record.getFloat("cantidad");
+
+    if (cantidad <= 0) {
+      throw new BadRequestError("La cantidad a despachar debe ser mayor que cero.");
     }
-    e.record.set("codigo", nuevoCodigo);
+
+    const lote = txApp.findRecordById("lotes", loteId);
+    if (lote.getString("estado") !== "aceptado") {
+      throw new BadRequestError("Solo se pueden despachar lotes aceptados.");
+    }
+
+    const producto = txApp.findRecordById("productos", lote.getString("producto"));
+    const fechaRecepcion = lote.getString("fechaRecepcion");
+    const vencimiento = reglas.calcularFechaVencimientoISO(fechaRecepcion, producto.getInt("vidaUtilDias"));
+    const hoy = reglas.obtenerHoyLocalISO();
+    if (vencimiento < hoy) {
+      throw new BadRequestError("El lote está vencido y no puede despacharse.");
+    }
+
+    const existencia = reglas.calcularExistenciaLote(txApp, lote);
+    if (cantidad > existencia) {
+      throw new BadRequestError(`No hay suficiente existencia. Disponible: ${existencia.toFixed(2)} kg.`);
+    }
+
+    // Verificar FIFO
+    const lotesMismoProducto = txApp.findRecordsByFilter(
+      "lotes",
+      "producto = {:prod} && estado = 'aceptado'",
+      "fechaRecepcion",
+      0,
+      0,
+      { prod: lote.getString("producto") }
+    );
+
+    const lotesConExistencia = lotesMismoProducto.filter((l) => {
+      const venc = reglas.calcularFechaVencimientoISO(
+        l.getString("fechaRecepcion"),
+        producto.getInt("vidaUtilDias")
+      );
+      return venc >= hoy && reglas.calcularExistenciaLote(txApp, l) > 0;
+    });
+
+    lotesConExistencia.sort((a, b) => {
+      const vencA = reglas.calcularFechaVencimientoISO(a.getString("fechaRecepcion"), producto.getInt("vidaUtilDias"));
+      const vencB = reglas.calcularFechaVencimientoISO(b.getString("fechaRecepcion"), producto.getInt("vidaUtilDias"));
+      return vencA.localeCompare(vencB);
+    });
+
+    if (lotesConExistencia.length > 0 && lotesConExistencia[0].id !== loteId) {
+      throw new BadRequestError("Debe despacharse primero el lote que vence antes (FIFO).");
+    }
+
+    // ⚠️ ASIGNACIÓN DE LA FECHA AUTOMÁTICA
+    e.record.set("fecha", new DateTime());
+
     e.next();
   });
-}, "productores");
+}, "despachos");
 
 onRecordUpdateRequest((e) => {
   const original = e.record.original();
