@@ -42,7 +42,6 @@ El servidor estará disponible en http://127.0.0.1:8090.
 
 Abre http://127.0.0.1:8090/_/ en tu navegador para crear el superusuario administrador (la primera vez que ejecutes el proyecto).
 
-Nota sobre los Hooks: La carpeta debe llamarse exactamente pb_hooks. Si la renombraste a pb_hooks_off por pruebas, debes devolverle su nombre original para que la generación automática de códigos (LOTE-XXXX y PROD-XXXX) funcione.
 
 Paso 2: Arrancar el Panel Web (React)
 Abre una nueva terminal (deja PocketBase corriendo en la anterior).
@@ -109,14 +108,7 @@ Inventario FIFO: El backend impide despachar un lote si hay otro del mismo produ
 
 Inmutabilidad del historial: Los eventos, despachos y pagos no pueden editarse ni borrarse nunca.
 
-📱 Compilar la App para Distribución (APK)
-Si necesitas enviar la aplicación a otra persona, puedes generar el archivo APK:
 
-powershell
-cd mobile
-flutter build apk --release
-El archivo se generará en: mobile\build\app\outputs\flutter-apk\app-release.apk.
-(Nota: El evaluador deberá configurar la URL de PocketBase en la pantalla de inicio de la app para conectarse a tu servidor).
 
 🧪 Datos de Prueba Incluidos
 La migración de base de datos (pb_migrations/1732838401_seed_datos_prueba.js) carga automáticamente:
